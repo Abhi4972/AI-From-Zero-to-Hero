@@ -254,9 +254,35 @@ window.ZXP = (function () {
     const narrow = $$(":scope > :not(.wide)", grid); if (narrow.length % 2) narrow[narrow.length - 1].classList.add("wide");
     body.appendChild(hero); if (grid.children.length) body.appendChild(grid); after.forEach(n => body.appendChild(n));
   }
+  // Wide screens: text beside its diagram, and runs of paragraphs in two columns (the CSS only acts above 1400px).
+  function wide(body) {
+    const isTxt = e => e && /^(P|UL|OL)$/.test(e.tagName) && !e.className, len = a => a.reduce((n, x) => n + x.textContent.length, 0);
+    // 1. long lists become a grid of cards (bold lead-in as the card title, numbers kept for ordered lists)
+    Array.from(body.querySelectorAll("ul, ol")).forEach(list => {
+      if (list.className || list.closest("li, pre, .code, table, .zx-quiz, .q, nav, .zx-carry, .co-goals") || list.closest(".zx-stage-body, .prose") !== body) return;
+      const lis = Array.from(list.children).filter(x => x.tagName === "LI"); if (lis.length < 3 || lis.some(li => li.querySelector("ul, ol, pre, .code, table, figure"))) return;
+      const avg = len(lis) / lis.length; if (avg < 70) { if (lis.length >= 6) list.classList.add("zx-wcols"); return; }
+      list.classList.add("zx-grid"); if (list.tagName === "OL") list.classList.add("num");
+      if (lis.every(li => li.firstElementChild && li.firstElementChild === li.firstChild && li.firstElementChild.matches("strong") && li.firstElementChild.textContent.length <= 70)) list.classList.add("led");
+    });
+    // 2. a diagram sits beside its text when there is enough text to balance it
+    Array.from(body.children).filter(n => n.matches && n.matches("figure.diagram")).forEach(fig => {
+      let txt = [], e = fig.previousElementSibling, after = false;
+      while (isTxt(e)) { txt.unshift(e); e = e.previousElementSibling; }
+      if (len(txt) < 260) { txt = []; e = fig.nextElementSibling; after = true; while (isTxt(e)) { txt.push(e); e = e.nextElementSibling; } }
+      if (len(txt) < 260 || len(txt) > 1500) return;
+      const pair = el("div", "zx-pair" + (after ? " rev" : "")), t = el("div", "zx-pair-text"); fig.before(pair); txt.forEach(x => t.appendChild(x));
+      if (after) { pair.appendChild(fig); pair.appendChild(t); } else { pair.appendChild(t); pair.appendChild(fig); }
+    });
+    // 3. long runs of paragraphs read in two columns, each a comfortable line length
+    const cols = host => { let run = [];
+      const flush = () => { if (len(run) > 520) { const w = el("div", "zx-wflow"); run[0].before(w); run.forEach(x => w.appendChild(x)); } run = []; };
+      Array.from(host.children).forEach(k => { if (k.tagName === "P" && !k.className) run.push(k); else flush(); }); flush(); };
+    cols(body); Array.from(body.querySelectorAll(".co-body")).forEach(cols);
+  }
   function doneStage(L, body) {
     const goals = $$(".co-goals .co-body > ul > li", L.art).map(li => li.lastElementChild ? li.lastElementChild.innerHTML : li.innerHTML);
-    const d = el("div", "zx-done"); d.innerHTML = '<svg class="zx-seal" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M30 52l14 14 27-30"/></svg><h2 class="zx-ui">You have reached the end of ' + esc(L.kindLabel) + "</h2>" +
+    const d = el("div", "zx-done"); d.innerHTML = '<svg class="zx-seal" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M30 52l14 14 27-30"/></svg><h2 class="zx-ui">' + (window.ZName && window.ZName() ? "Well done, " + esc(window.ZName()) + ". " : "") + 'You have reached the end of ' + esc(L.kindLabel) + "</h2>" +
       (goals.length ? '<p class="zx-ui">You should now be able to:</p><ul class="zx-recap zx-ui">' + goals.map((g, k) => '<li style="animation-delay:' + (800 + k * 110) + 'ms">' + ic("check") + "<span>" + g + "</span></li>").join("") + "</ul>" : "");
     body.appendChild(d); const foot = $("footer.m-foot", L.art); if (foot) d.appendChild(foot);
     const again = el("button", "zx-mini zx-again", ic("replay") + "Go back to the start of this lesson"); again.type = "button"; d.appendChild(again);
@@ -292,7 +318,7 @@ window.ZXP = (function () {
       if (st.kind === "check") $$(".quiz-head h2", body).forEach(h => { if (h.textContent.trim().toLowerCase() === st.title.toLowerCase()) h.classList.add("zx-sr"); });
       wrap.appendChild(sec);
       if (st.kind !== "done") { labs(body); figures(body); myths(body); terms(body); callouts(body);
-        if (st.kind === "learn" || st.kind === "build") { lead(body, st); if (window.ZXA) window.ZXA.stage(L.id, st, body, H); tableCards(body); lists(body); labels(body); gallery(body); autoTour(body); autoMap(body); newWords(sec, body); glance(sec, body, st); } }
+        if (st.kind === "learn" || st.kind === "build") { lead(body, st); if (window.ZXA) window.ZXA.stage(L.id, st, body, H); tableCards(body); lists(body); labels(body); gallery(body); autoTour(body); autoMap(body); newWords(sec, body); glance(sec, body, st); wide(body); } }
       const li = el("li"), b = el("button", "zx-step", '<span class="zx-dot">' + ic(KICON[st.kind]) + '</span><span class="t">' + esc(st.shown || st.title) + '</span><span class="m">' + (st.min ? st.min + " min" : "") + "</span>"); b.type = "button"; b.dataset.i = i; li.appendChild(b); steps.appendChild(li);
       const sb = el("button"); sb.type = "button"; sb.dataset.i = i; sb.setAttribute("aria-label", "Go to: " + (st.shown || st.title)); sb.title = st.shown || st.title; seg.appendChild(sb);
     });
