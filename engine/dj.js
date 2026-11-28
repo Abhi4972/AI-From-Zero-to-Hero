@@ -172,7 +172,6 @@
     side.appendChild(el("section", "dj-card", '<h3 class="dj-h">' + ic("review").replace("<svg", '<svg style="width:16px;height:16px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2;margin-right:6px"') + "Review</h3>" +
       '<p class="dj-sub">Quick checks you miss come back on the right day: after 1 day, then 3, then 7, until they stick.</p>' +
       '<div class="dj-boxes"><span><b>' + dn + "</b>due now</span><span><b>" + waiting + "</b>waiting</span><span><b>" + (R.learned || 0) + '</b>learned</span></div><div class="dj-btns" style="margin-top:14px"><a class="dj-btn dark" href="#review">' + (dn ? "Review " + dn + " now" : "Open review") + "</a></div>"));
-    side.appendChild(el("section", "dj-card", '<div style="display:flex;gap:14px;align-items:center"><div class="dj-pg-art">' + nnIcon() + '</div><div><h3 class="dj-h">Playground</h3><p class="dj-sub">Train a neural network in your browser, and try all ' + $$("article.module figure.viz").length + ' labs from the lessons in one place.</p></div></div><a class="dj-btn block" style="margin-top:14px" href="#playground">Open the playground</a>'));
 
     grid.append(hc, side, rest);
     vh.appendChild(grid);

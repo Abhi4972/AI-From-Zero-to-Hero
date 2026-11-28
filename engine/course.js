@@ -155,7 +155,7 @@
     const chDone = phases.filter(c => { const t = tally(c.lessons); return t.n && t.done === t.n; }).length;
     const chWith = phases.filter(c => tally(c.lessons).n).length;
     const quizzes = Object.keys(S.q).length;
-    let h = '<header class="home-hero"><div class="ed-chip">Team edition</div><div class="eyebrow"><span>A complete course</span><span class="dot">·</span><span>' + lessons.length + " lessons</span><span class=\"dot\">·</span><span>about " + hrs(lessons.reduce((a, l) => a + l.min, 0)) + " hours</span></div>" +
+    let h = '<header class="home-hero"><div class="eyebrow"><span>A complete course</span><span class="dot">·</span><span>' + lessons.length + " lessons</span><span class=\"dot\">·</span><span>about " + hrs(lessons.reduce((a, l) => a + l.min, 0)) + " hours</span></div>" +
       "<h1>AI from Zero to Hero</h1><p class=\"lede\">From a dev environment and a little linear algebra to agents that plan, use tools and work in teams, and on to serving, safety, capstones, guided projects, a project library, forward deployed engineering, MLOps and LLMOps, and AI on Snowflake, in ten parts. Every lesson has its code run, its figures live, and quick checks and exercises to make it stick.</p></header>";
     h += '<section class="dash" aria-label="Your progress"><div class="dash-ring">' + ringSvg(frac) + '<div class="dash-pct"><b>' + Math.round(frac * 100) + "%</b><span>complete</span></div></div>" +
       '<div class="dash-body">' + (!PV ? "" : S.name
@@ -313,7 +313,7 @@
     } else {
       view = { kind: "home", id: "" };
       setView("home"); renderHome(); renderNav("", ""); if (window.ZXP) window.ZXP.enter("home");
-      $("tb-where").textContent = ""; document.title = "AI from Zero to Hero · Team edition";
+      $("tb-where").textContent = ""; document.title = "AI from Zero to Hero";
     }
     if (scroll !== false) window.scrollTo(0, 0);
     onScroll();

@@ -1,8 +1,8 @@
-# AI from Zero to Hero (Team edition)
+# AI from Zero to Hero
 
 A free, hands-on course from a dev environment and a little linear algebra to agents that plan, use tools and work in teams, then 79 guided projects, a library of 427 more projects and recipes, a forward deployed engineering intensive and an AI on Snowflake phase, with MLOps and LLMOps built into the machine learning and serving phases: **1,537 lessons in 32 phases**, with runnable Python, maths, interactive figures, quick checks and a review queue, all in the browser.
 
-**Open the course:** https://abhi4972.github.io/AI-From-Zero-to-Hero/ (team edition). You can also serve this folder with any static web server (see *Run it locally* below).
+**Open the course:** https://abhi4972.github.io/AI-From-Zero-to-Hero/. You can also serve this folder with any static web server (see *Run it locally* below).
 
 Everything is on one site: one menu for all 32 phases, one search across every lesson, one progress tracker. No account and no install are needed.
 
