@@ -22,6 +22,11 @@ def P(*a): return os.path.join(ROOT, *a)
 def rd(p): return open(p, encoding="utf-8").read()
 def wr(p, s): open(p, "w", encoding="utf-8").write(s)
 
+import subprocess
+HERE = os.path.dirname(os.path.abspath(__file__))
+# render any LaTeX the converter left as text (needs tools/node; skipped with a note when it is missing)
+subprocess.run([sys.executable, os.path.join(HERE, "mathfix.py"), ROOT], check=False)
+
 COURSE = json.load(open(P("data", "course.json"), encoding="utf-8"))
 ZXT = json.load(open(P("data", "zxt.json"), encoding="utf-8"))
 flat = [l for p in COURSE for ch in p["chapters"] for l in ch["lessons"]]
@@ -153,4 +158,6 @@ report = {"lessons": len(flat), "phases": len(PHASES), "parts": len(COURSE), "fo
           "index_kb": len(page.encode()) // 1024, "thumbnails": sum(1 for t in TH.values() if t)}
 print(json.dumps(report, indent=1))
 if dead: print("dead links:", list(dead)[:20])
-if dead or claude_links or missing: sys.exit(1)
+# curriculum checks: breadcrumbs, numbers, prerequisites in order, lesson names, maths, counts (tools/validate.py)
+checks = subprocess.run([sys.executable, os.path.join(HERE, "validate.py"), ROOT]).returncode
+if dead or claude_links or missing or checks: sys.exit(1)

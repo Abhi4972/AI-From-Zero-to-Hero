@@ -24,7 +24,7 @@ window.ZXP = (function () {
   };
   const ic = (n, c) => '<svg class="zx-ic ' + (c || "") + '" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + "</svg>";
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  function rise(nodes, base, step) { if (calm) return; nodes.forEach((n, k) => { if (n && n.animate) n.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: (base || 0) + Math.min(k, 12) * (step || 45), easing: EASE, fill: "backwards" }); }); }
+  function rise(nodes, base, step, soft) { if (calm) return; nodes.forEach((n, k) => { if (n && n.animate) n.animate([{ opacity: soft ? 0.4 : 0, transform: soft ? "translateY(6px)" : "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: soft ? 280 : 480, delay: soft ? 0 : (base || 0) + Math.min(k, 12) * (step || 45), easing: EASE, fill: "backwards" }); }); }
   const H = { el: el, ic: ic, $: $, $$: $$, esc: esc, calm: calm, EASE: EASE, P: P, playDiagram: playDiagram, go: function (L, i) { go(L, i, 1); } };
 
   /* ---------- split a lesson into stages ---------- */
@@ -340,7 +340,7 @@ window.ZXP = (function () {
   function save(L) { pos[L.id] = L.cur; const keys = Object.keys(pos); if (keys.length > 400) delete pos[keys[0]]; store.set("zx-pos", JSON.stringify(pos)); }
   function enter(L, sec, soft) {
     const body = $(".zx-stage-body", sec), kids = Array.from(body.children).concat($$(".zx-brief > *, .zx-ex > *", body));
-    rise([$(".zx-stage-head", sec)].concat(kids), soft ? 0 : 90, 50);
+    rise([$(".zx-stage-head", sec)].concat(kids), soft ? 0 : 90, 50, soft);   // scroll mode: one short fade, never from blank
     $$("svg.dg", sec).forEach(s => { if (!s.closest("[hidden]")) playDiagram(s); });
     if (sec.dataset.kind === "done") { const d = $(".zx-done", sec); d.classList.remove("play"); void d.offsetWidth; d.classList.add("play"); if (!L.confetti) { L.confetti = true; confetti(); } }
   }

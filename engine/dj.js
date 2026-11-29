@@ -77,6 +77,10 @@
       const via = []; ids.forEach(id => { const a = L[id] && L[id].art; if (a) $$('a[href^="#a"]', a).forEach(x => { const t = x.getAttribute("href").slice(1); if (L[t] && via.indexOf(t) < 0) via.push(t); }); });
       if (via.length) { const b2 = thumb(via, (cls ? cls + " " : "") + "via"); b2.classList.remove("via"); if (!b2.classList.contains("empty")) return b2; }
     }
+    // no picture anywhere: show the lesson's opening sections as a small outline instead of a bare number
+    const a0 = L[ids[0]] && L[ids[0]].art, skipH = /^(check|exercises?|sources|key terms|recap|what to keep|before you start)/i;
+    const hs = a0 ? $$(".stub-heads h2, .prose h2", a0).map(h => h.textContent.trim()).filter((t, k, all) => t && !skipH.test(t) && all.indexOf(t) === k).slice(0, 4) : [];
+    if (hs.length) { box.classList.add("outline"); box.innerHTML = "<ol>" + hs.map(t => "<li>" + esc(t.replace(/^Step \d+\s*·\s*/, "")) + "</li>").join("") + "</ol>"; return box; }
     box.classList.add("empty"); box.textContent = (L[ids[0]] && L[ids[0]].num) || "·";
     return box;
   }

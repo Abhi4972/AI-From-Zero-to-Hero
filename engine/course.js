@@ -183,7 +183,7 @@
       part.chapters.forEach(ch => {
         const t = tally(ch.lessons), full = t.n && t.done === t.n;
         h += '<a class="ch-card' + (full ? " full" : t.done ? " started" : "") + '" href="#' + ch.id + '"><div class="ch-top"><span class="ch-code">Phase ' + esc(ch.code) + '</span><span class="ch-state">' +
-          (!t.n ? "Not on your path" : full ? "Complete" : t.done ? t.done + " of " + t.n : "Not started") + '</span></div><div class="ch-title">' + esc(ch.title) + '</div><div class="ch-desc">' + esc(ch.desc) + '</div><div class="ch-foot">' +
+          (!t.n ? "Not on your path" : full ? "Complete" : t.done ? t.done + " of " + t.n : "Not started") + '</span></div><div class="ch-title">' + esc(ch.title) + '</div><div class="ch-desc" title="' + esc(ch.desc || "") + '">' + esc(ch.desc) + '</div><div class="ch-foot">' +
           ch.lessons.length + " lessons · " + hrs(ch.lessons.reduce((a, l) => a + l.min, 0)) + ' h</div><div class="ch-bar"><i style="width:' + (t.n ? 100 * t.done / t.n : 0) + '%"></i></div></a>';
       });
       h += "</div></section>";
