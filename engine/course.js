@@ -16,10 +16,17 @@
     ch.part = part.title; ch.partNo = pi + 1; phases.push(ch); chById[ch.id] = ch;
     ch.lessons.forEach(l => { l.ch = ch; lessons.push(l); byId[l.id] = l; });
   }));
-  const PATHS = {
-    all: ["Everything", "Every lesson in the course", "Counts every lesson in the course."],
-    A: ["Everything", "Every lesson in the course", "Counts every lesson in the course."]
-  };
+  // Learning tracks: the routes of lesson 0.0, written here by tools/tracks.py (each lesson's "paths" says which it is on).
+  const TRACKS = /*TRACKS*/ {"all": ["Whole course", "Every lesson, in course order"], "A": ["Everything, in order", "You want to understand the whole field properly"], "B": ["New to programming and to AI", "You have not written code before, or not for a long time"], "C": ["You know Python and some machine learning", "You want the modern models, then LLMs and agents"], "D": ["Build agents soon", "You need something working within weeks and will come back for depth"], "E": ["Leaders and non-coders", "You decide, buy or govern AI systems and want to understand them without coding"], "F": ["Forward deployed engineers", "You will build and roll out AI systems inside customers' organisations, on Claude"], "G": ["ML and platform engineers", "You will run models and LLM applications in production"], "H": ["Snowflake data and AI engineers", "You will build AI solutions on Snowflake for your company or clients"]} /*END TRACKS*/;
+  // Preview while tracks await approval: ?tracks=on shows them in this browser, ?tracks=off hides them again.
+  let TRK = false;
+  try { const q = /[?&]tracks=(\w+)/.exec(location.search); if (q) { if (q[1] === "on") localStorage.setItem("zth-tracks", "on"); else localStorage.removeItem("zth-tracks"); }
+    TRK = localStorage.getItem("zth-tracks") === "on"; } catch (e) { TRK = /[?&]tracks=on/.test(location.search); }
+  if (TRK) document.documentElement.classList.add("trk");
+  const PATHS = {};
+  Object.keys(TRACKS).forEach(k => { if (TRK || k === "all") PATHS[k] = [TRACKS[k][0], TRACKS[k][1], k === "all"
+    ? "Progress, hours and your next lesson count every lesson in the course."
+    : "Progress, hours and your next lesson now follow this track. Every other lesson stays open and is shown faded. Lesson 0.0 describes each route in full."]; });
 
   /* ---------- progress state: saved on this device, and to the viewer's account when allowed ---------- */
   // Adaptive layout (wide screens, card grids, learner name). On for everyone; ?preview=off switches a browser back to the old layout, ?preview=on returns.
@@ -162,16 +169,18 @@
         ? '<div class="dash-name"><b>' + (all.done ? "Welcome back, " : "Welcome, ") + esc(S.name) + '</b><button type="button" class="name-edit" id="name-edit">Edit name</button></div>'
         : '<div class="dash-name ask"><label for="name-in">What should we call you?</label><input id="name-in" type="text" maxlength="40" autocomplete="given-name" placeholder="Your name"><button type="button" class="name-save" id="name-save">Save</button><small>Stays in this browser.</small></div>') +
       '<div class="dash-line">' + (all.done === 0 ? "You have not started yet." : all.done === all.n ? "You have finished this path. Well done." : all.done + " of " + all.n + " lessons finished") +
-      "<small>" + (all.done ? "About " + hrs(all.min - all.doneMin) + " hours left of " + hrs(all.min) : "About " + hrs(all.min) + " hours, at your own pace") + (S.path !== "all" ? " on the “" + PATHS[S.path][0] + "” path" : "") + ".</small></div>" +
+      "<small>" + (all.done ? "About " + hrs(all.min - all.doneMin) + " hours left of " + hrs(all.min) : "About " + hrs(all.min) + " hours, at your own pace") + (S.path !== "all" ? " on the “" + PATHS[S.path][0] + "” track" : "") + ".</small></div>" +
       '<div class="dash-actions">' + (nx ? '<a class="cta" href="#' + nx.id + '">' + (all.done ? "Continue" : "Start") + ": " + esc(nx.num) + " · " + esc(nx.title) + " →</a>" : "") + "</div>" +
       '<div class="dash-stats"><span><b>' + chDone + "</b> of " + chWith + " phases complete</span><span><b>" + hrs(all.doneMin) + "</b> hours studied</span><span><b>" + quizzes + "</b> quizzes answered</span></div>" +
       '<div class="sync" id="sync"></div></div></section>';
-    h += '<div class="home-h2">Choose your path</div><div class="paths" role="group" aria-label="Learning path">';
+    if (TRK) {
+    h += '<div class="home-h2">Choose your track</div><div class="paths" role="group" aria-label="Learning track">';
     Object.keys(PATHS).forEach(k => {
       const ls = k === "all" ? lessons : lessons.filter(l => l.paths.indexOf(k) >= 0);
       h += '<button type="button" class="path-btn" data-path="' + k + '" aria-pressed="' + (S.path === k) + '"><b>' + (k === "all" ? "" : k + " · ") + PATHS[k][0] + "</b><span>" + PATHS[k][1] + " · " + ls.length + " lessons · " + hrs(ls.reduce((a, l) => a + l.min, 0)) + " h</span></button>";
     });
-    h += '</div><p class="path-note">' + PATHS[S.path][2] + (S.path !== "all" ? " Lessons outside your path stay available and are shown faded." : "") + "</p>";
+    h += '</div><p class="path-note">' + PATHS[S.path][2] + "</p>";
+    }
     h += '<div class="home-h2">The route</div><div class="route">';
     phases.forEach(ch => { const t = tally(ch.lessons); if (!t.n) return;
       h += '<a href="#' + ch.id + '" style="flex-grow:' + Math.max(1, Math.round(t.min / 30)) + '" class="' + (t.done === t.n ? "full" : "") + '" title="Phase ' + esc(ch.code) + " · " + esc(ch.title) + ": " + t.done + " of " + t.n + '"><i><u style="width:' + (100 * t.done / t.n) + '%"></u></i><span>' + esc(ch.code) + "</span></a>"; });
