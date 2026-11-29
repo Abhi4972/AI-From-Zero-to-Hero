@@ -26,7 +26,7 @@ for p in course:
             new[ch["id"]] = T.PHASES[ch["id"]]
         for l in ch["lessons"]:
             i = l["id"]
-            t = T.LESSONS.get(i) if i.startswith("a") else T.SHEETS.get(re.sub(r"-v\d+$", "", i[3:])) if i.startswith("cs-") else None
+            t = T.LESSONS.get(i) if i.startswith("a") else (getattr(T, "SHEETS_BY_ID", {}).get(i) or T.SHEETS.get(re.sub(r"-v\d+$", "", i[3:]))) if i.startswith("cs-") else None
             if not t: continue
             if l["title"] != t: orig.setdefault(i, l["title"])
             new[i] = t

@@ -804,3 +804,7 @@ SHEETS = {
 'text-workflow-desks': 'Text Workflow Tools',
 'visual-explainers': 'Explainers for Infrastructure, Charts and Diagrams',
 }
+
+
+# A cheat sheet listed in two phases keeps one title per copy (the Phase 5 copy previews Phase 7's).
+SHEETS_BY_ID = {"cs-transformers-attention": "Attention and Transformers: Quick Reference (Preview of Phase 7)"}

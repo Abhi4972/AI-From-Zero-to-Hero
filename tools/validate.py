@@ -60,12 +60,29 @@ def acronyms(t):
 
 
 # "Lesson N.M (Name)" references checked by hand: the short name fits the lesson (MemGPT is virtual context, PF is the
-# Preparedness Framework, and so on). Add a pair here only after reading both lessons.
+# Preparedness Framework, and so on), keyed by the lesson that names it and the id of the lesson it names, so renumbering
+# does not undo the check. Add a pair here only after reading both lessons.
 ACCEPT = {
-    ("a0610", "12.3"), ("a1117", "11.27"), ("a1318", "13.19"), ("a1408", "14.22"), ("a1409", "14.22"), ("a1410", "14.22"),
-    ("a1418", "14.50"), ("a1423", "14.50"), ("a1429", "14.50"), ("l1105", "14.138"), ("a1438", "14.142"),
-    ("a1515", "15.16"), ("a1518", "15.19"), ("a1522", "15.27"), ("a1704", "17.1"),
-    ("a1802", "18.1"), ("a1803", "18.1"), ("a1804", "18.1"), ("a1805", "18.1"), ("a1806", "18.1"),
+    ("a0610", "a1203"),   # was Lesson 12.3
+    ("a1117", "a1116"),   # was Lesson 11.27
+    ("a1318", "a1316"),   # was Lesson 13.19
+    ("a1408", "a1407"),   # was Lesson 14.22
+    ("a1409", "a1407"),   # was Lesson 14.22
+    ("a1410", "a1407"),   # was Lesson 14.22
+    ("a1418", "a1413"),   # was Lesson 14.50
+    ("a1423", "a1413"),   # was Lesson 14.50
+    ("a1429", "a1413"),   # was Lesson 14.50
+    ("l1105", "l1104"),   # was Lesson 14.138
+    ("a1438", "a1433"),   # was Lesson 14.142
+    ("a1515", "a1514"),   # was Lesson 15.16
+    ("a1518", "a1517"),   # was Lesson 15.19
+    ("a1522", "a1520"),   # was Lesson 15.27
+    ("a1704", "a1701"),   # was Lesson 17.1
+    ("a1802", "a1801"),   # was Lesson 18.1
+    ("a1803", "a1801"),   # was Lesson 18.1
+    ("a1804", "a1801"),   # was Lesson 18.1
+    ("a1805", "a1801"),   # was Lesson 18.1
+    ("a1806", "a1801"),   # was Lesson 18.1
 }
 
 
@@ -120,7 +137,7 @@ def main():
         for n, title in re.findall(r"Lesson (\d+\.\d+) \(([^)]{4,80})\)", text):
             if n in bynum and title[:1].isupper():          # a capitalised name; lower-case notes describe, not name
                 real = info[bynum[n]]["title"]
-                if not same_subject(title, real) and (i, n) not in ACCEPT:
+                if not same_subject(title, real) and (i, bynum[n]) not in ACCEPT:
                     out["named-ref"].append(f"{i}: 'Lesson {n} ({title})' but {n} is '{real}'")
     try:
         import mathfix

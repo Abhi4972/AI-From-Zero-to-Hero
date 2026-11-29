@@ -7,6 +7,8 @@ The rendered SVG uses the same theme as the course's other diagrams, so the moti
 animates it and gives it Replay and Step through. A diagram is re-rendered only when its source changes.
 Needs mmdc (Mermaid CLI). Run this, then tools/build.py.
 
+A lesson can have more diagrams: data/diagrams/<lesson id>.2.mmd, .3.mmd and so on, each with its own "%% after".
+
 Usage: python3 tools/diagrams.py [lesson id ...]
 """
 import re, os, sys, json, hashlib, subprocess, tempfile
@@ -52,18 +54,18 @@ def main(only):
     jobs = []
     for f in sorted(os.listdir(SRC)):
         if not f.endswith(".mmd"): continue
-        i = f[:-4]
+        stem = f[:-4]; i = stem.split(".")[0]              # <id>.mmd, or <id>.2.mmd for a second diagram
         if only and i not in only: continue
         src = open(os.path.join(SRC, f), encoding="utf-8").read()
         after = (re.search(r"^%% after: (.+)$", src, re.M) or [None, None])[1]
-        h = hashlib.sha1((i + src).encode()).hexdigest()[:10]
-        jobs.append((i, src, after, h))
+        h = hashlib.sha1((stem + src).encode()).hexdigest()[:10] if stem != i else hashlib.sha1((i + src).encode()).hexdigest()[:10]
+        jobs.append((i, src, after, h, stem))
     def one(job):
-        i, src, after, h = job
+        i, src, after, h, stem = job
         p = os.path.join(ROOT, "lessons", i + ".html"); a = open(p, encoding="utf-8").read()
-        m = FIG.search(a)
+        m = next((x for x in FIG.finditer(a) if x.group(1) == stem), None)
         if m and m.group(2) == h: return i, "same"
-        fig = f'<figure class="diagram mmfig" data-mmd="{i}" data-h="{h}"><div class="dg-scroll">{render(src, "mm" + h)}</div></figure>\n'
+        fig = f'<figure class="diagram mmfig" data-mmd="{stem}" data-h="{h}"><div class="dg-scroll">{render(src, "mm" + h)}</div></figure>\n'
         if m: a = a[:m.start()] + fig + a[m.end():]
         else:
             pos = place(a, after.strip() if after else None)
@@ -71,10 +73,14 @@ def main(only):
         open(p, "w", encoding="utf-8").write(a)
         return i, "updated" if m else "added"
     out, bad = {}, []
+    by_lesson = {}
+    for j in jobs: by_lesson.setdefault(j[0], []).append(j)       # a lesson's diagrams run in order, one file at a time
+    def lesson(js): return [one(j) for j in js]
     with ThreadPoolExecutor(4) as ex:
-        for job, fut in [(j, ex.submit(one, j)) for j in jobs]:
-            try: i, s = fut.result(); out[s] = out.get(s, 0) + 1
-            except Exception as e: bad.append(f"{job[0]}: {e}")
+        for js, fut in [(js, ex.submit(lesson, js)) for js in by_lesson.values()]:
+            try:
+                for i, s in fut.result(): out[s] = out.get(s, 0) + 1
+            except Exception as e: bad.append(f"{js[0][0]}: {e}")
     print(json.dumps(out))
     if bad: print("\n".join(bad)); sys.exit(1)
 
