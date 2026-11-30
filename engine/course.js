@@ -192,11 +192,16 @@
       const T = PATHS[k], ls = k === "all" ? lessons : lessons.filter(l => l.paths.indexOf(k) >= 0);
       const strip = phases.map(ch => { const n = ch.lessons.length, on = k === "all" ? n : ch.lessons.filter(l => l.paths.indexOf(k) >= 0).length;
         return '<i style="opacity:' + (on ? (0.35 + 0.65 * on / n).toFixed(2) : 0.08) + '" title="Phase ' + esc(ch.code) + ': ' + on + ' of ' + n + ' lessons"></i>'; }).join("");
-      h += '<button type="button" class="path-btn trk-card" data-path="' + k + '" aria-pressed="' + (S.path === k) + '" style="--tc:' + T[3] + '">' +
+      const sel = S.path === k;
+      h += '<div class="trk-item' + (sel ? " on" : "") + '" style="--tc:' + T[3] + '">' +
+        '<button type="button" class="path-btn trk-card" data-path="' + k + '" aria-pressed="' + sel + '" style="--tc:' + T[3] + '">' +
         '<span class="trk-top"><span class="trk-ic">' + ticon(k) + '</span><span class="trk-name"><b>' + esc(T[0]) + '</b><small>' + (k === "all" ? "No track" : "Route " + k + " in lesson 0.0") + "</small></span></span>" +
         '<span class="trk-who">' + esc(T[1]) + '</span><span class="trk-out">' + esc(T[2]) + '</span>' +
         '<span class="trk-strip" aria-hidden="true">' + strip + '</span>' +
-        '<span class="trk-meta"><b>' + ls.length + "</b> lessons · <b>" + hrs(ls.reduce((a, l) => a + l.min, 0)) + "</b> hours</span></button>";
+        '<span class="trk-meta"><b>' + ls.length + "</b> lessons · <b>" + hrs(ls.reduce((a, l) => a + l.min, 0)) + "</b> hours</span></button>" +
+        (!sel ? "" : nx ? '<a class="trk-go" href="#' + nx.id + '"><span class="trk-go-l">' + (all.done ? "Continue this track" : "Start this track") +
+          ' <span aria-hidden="true">→</span></span><small>' + (all.done ? "Next up: " : "Opens ") + esc(nx.num) + " · " + esc(nx.title) + "</small></a>"
+          : '<div class="trk-go done"><span class="trk-go-l">Track finished</span><small>Every lesson on it is marked complete.</small></div>') + "</div>";
     });
     h += '</div><p class="path-note">' + (S.path === "all" ? "No track chosen: progress and your next lesson count the whole course." :
       "Following the “" + esc(PATHS[S.path][0]) + "” track." + (S.path === "B" ? " When you finish it, switch to “" + esc(PATHS.A ? PATHS.A[0] : "the full path") + "” to carry on." : "") + " Choose “Whole course” to stop following a track.") + "</p>";
@@ -443,7 +448,14 @@
     const chBtn = t.closest(".nav-ch");
     if (chBtn) { const id = chBtn.dataset.ch; openCh[id] = !openCh[id]; renderNav(view.kind === "chapter" ? view.id : view.kind === "lesson" ? byId[view.id].ch.id : "", view.kind === "lesson" ? view.id : ""); return; }
     const pb = t.closest(".path-btn");
-    if (pb) { S.path = pb.dataset.path; touch(); return; }
+    if (pb) {
+      S.path = pb.dataset.path; touch();
+      setTimeout(() => {
+        const go = document.querySelector(".trk-item.on .trk-go");
+        if (go) { go.classList.add("pop"); go.scrollIntoView({ block: "nearest", behavior: "smooth" }); if (go.focus) go.focus({ preventScroll: true }); }
+      }, 30);
+      return;
+    }
     if (t.closest("#name-save")) { const v = ($("name-in").value || "").trim().slice(0, 40); if (v) { S.name = v; touch(); } return; }
     if (t.closest("#name-edit")) { delete S.name; saveLocal(); renderHome(); const ni = $("name-in"); if (ni) ni.focus(); return; }
     if (t.closest("#sync-btn")) { initRemote(true); return; }
