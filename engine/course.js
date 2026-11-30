@@ -357,6 +357,17 @@
     $("tb-pct").textContent = Math.round(frac * 100) + "%";
     $("tb-count").textContent = all.done + " / " + all.n;
     const ring = $("tb-ring"); ring.classList.toggle("full", frac >= 1);
+    const tt = $("tb-track");
+    if (tt) {
+      tt.hidden = !TRK;
+      if (TRK) {
+        const k = PATHS[S.path] ? S.path : "all", T = PATHS[k], nm = k === "all" ? "Whole course" : T[0];
+        tt.style.setProperty("--tc", T[3]);
+        tt.innerHTML = '<span class="tb-track-ic">' + ticon(k) + '</span><span class="tb-track-t"><small>Your track</small><b>' + esc(nm) + "</b></span>";
+        tt.title = "Your track: " + nm + ". Click to see it or change it";
+        tt.setAttribute("aria-label", "Your track: " + nm + ". Open the course home to see or change it");
+      }
+    }
     ring.querySelector(".val").setAttribute("stroke-dashoffset", (94.25 * (1 - frac)).toFixed(2));
     if (view.kind === "home") renderHome();
     if (view.kind === "chapter") renderChapter(chById[view.id]);
@@ -447,6 +458,10 @@
     }
     const chBtn = t.closest(".nav-ch");
     if (chBtn) { const id = chBtn.dataset.ch; openCh[id] = !openCh[id]; renderNav(view.kind === "chapter" ? view.id : view.kind === "lesson" ? byId[view.id].ch.id : "", view.kind === "lesson" ? view.id : ""); return; }
+    if (t.closest("#tb-track")) {
+      setTimeout(() => { const it = document.querySelector(".trk-item.on") || document.querySelector(".paths");
+        if (it) { it.scrollIntoView({ block: "center", behavior: "smooth" }); it.classList.remove("flash"); void it.offsetWidth; it.classList.add("flash"); setTimeout(() => it.classList.remove("flash"), 1600); } }, 80);
+    }
     const pb = t.closest(".path-btn");
     if (pb) {
       S.path = pb.dataset.path; touch();
