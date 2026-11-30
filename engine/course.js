@@ -68,6 +68,7 @@
     Object.keys(R.q || {}).forEach(id => { const r = R.q[id]; if (Array.isArray(r) && (!S.q[id] || r[0] > S.q[id][0])) { S.q[id] = r; changed = true; } });
     Object.keys(R.tasks || {}).forEach(k => { if (R.tasks[k] && !S.tasks[k]) { S.tasks[k] = true; changed = true; } });
     if (R.name && !S.name) { S.name = String(R.name).slice(0, 40); changed = true; }
+    if (R.ob && !S.ob) { S.ob = 1; changed = true; }
     if ((R.t || 0) > (S.t || 0)) { if (R.last) S.last = R.last; if (PATHS[R.path]) S.path = R.path; S.t = R.t; changed = true; }
     return changed;
   }
@@ -364,11 +365,12 @@
         const k = PATHS[S.path] ? S.path : "all", T = PATHS[k], nm = k === "all" ? "Whole course" : T[0];
         tt.style.setProperty("--tc", T[3]);
         tt.innerHTML = '<span class="tb-track-ic">' + ticon(k) + '</span><span class="tb-track-t"><small>Your track</small><b>' + esc(nm) + "</b></span>";
-        tt.title = "Your track: " + nm + ". Click to see it or change it";
-        tt.setAttribute("aria-label", "Your track: " + nm + ". Open the course home to see or change it");
+        tt.title = "Your track: " + nm + ". Click to switch track";
+        tt.setAttribute("aria-label", "Your track: " + nm + ". Switch track");
       }
     }
     ring.querySelector(".val").setAttribute("stroke-dashoffset", (94.25 * (1 - frac)).toFixed(2));
+    if (S.ob && $("ob") && $("ob").dataset.mode === "welcome") closeOb();
     if (view.kind === "home") renderHome();
     if (view.kind === "chapter") renderChapter(chById[view.id]);
     renderNav(view.kind === "chapter" ? view.id : view.kind === "lesson" ? byId[view.id].ch.id : "", view.kind === "lesson" ? view.id : "");
@@ -445,6 +447,7 @@
 
   document.addEventListener("click", e => {
     const t = e.target;
+    if ($("ob") && t.closest && t.closest("#ob")) { obClick(t); return; }
     const cx = t.closest(".cx");
     if (cx) { cxFor === cx ? closeCx() : openCx(cx); return; }
     if (cxPop && !t.closest("#cx-pop")) closeCx();
@@ -458,10 +461,7 @@
     }
     const chBtn = t.closest(".nav-ch");
     if (chBtn) { const id = chBtn.dataset.ch; openCh[id] = !openCh[id]; renderNav(view.kind === "chapter" ? view.id : view.kind === "lesson" ? byId[view.id].ch.id : "", view.kind === "lesson" ? view.id : ""); return; }
-    if (t.closest("#tb-track")) {
-      setTimeout(() => { const it = document.querySelector(".trk-item.on") || document.querySelector(".paths");
-        if (it) { it.scrollIntoView({ block: "center", behavior: "smooth" }); it.classList.remove("flash"); void it.offsetWidth; it.classList.add("flash"); setTimeout(() => it.classList.remove("flash"), 1600); } }, 80);
-    }
+    if (t.closest("#tb-track")) { e.preventDefault(); openOb(2, "switch"); return; }
     const pb = t.closest(".path-btn");
     if (pb) {
       S.path = pb.dataset.path; touch();
@@ -551,11 +551,104 @@
     }
   });
   window.ZProgress = () => S;
+  /* ---------- welcome: the learner's name, then a track; the same picker switches track later ---------- */
+  const COURSE_NAME = (document.title || "").split(" · ")[0] || "the course";
+  let obPick = null;
+  const obKeys = () => Object.keys(PATHS).filter(k => k !== "all").concat(PATHS.all ? ["all"] : []);
+  function obHead(step, mode) {
+    const total = (PV ? 1 : 0) + (TRK ? 1 : 0);
+    const dots = mode === "switch" || total < 2 ? "" : '<span class="ob-steps" aria-hidden="true"><i class="on"></i><i' + (step === 2 ? ' class="on"' : "") + "></i></span>";
+    return '<div class="ob-top"><span class="ob-brand">' + esc(COURSE_NAME) + "</span>" + dots + "</div>" +
+      (mode === "switch" ? '<p class="ob-eyebrow">Your track</p>' : total > 1 ? '<p class="ob-eyebrow">Step ' + step + " of 2</p>" : "");
+  }
+  function obHtml(step, mode) {
+    if (step === 1) {
+      return '<div class="ob-card ob-s1">' + obHead(1, mode) +
+        '<h2 id="ob-h">Welcome. What should we call you?</h2>' +
+        '<p class="ob-lede">' + lessons.length.toLocaleString("en") + " lessons, from your first line of Python to AI agents in production. Your name greets you each time you come back; it stays in this browser.</p>" +
+        '<form class="ob-form" id="ob-name-f"><input id="ob-name" type="text" maxlength="40" autocomplete="given-name" placeholder="Your name" aria-label="Your name" value="' + esc(S.name || "") + '">' +
+        '<button type="submit" class="ob-primary">Continue <span aria-hidden="true">→</span></button></form>' +
+        '<p class="ob-note" id="ob-note" role="status"></p><button type="button" class="ob-skip" id="ob-skip">Skip for now</button></div>';
+    }
+    const opts = obKeys().map(k => {
+      const T = PATHS[k], ls = k === "all" ? lessons : lessons.filter(l => l.paths.indexOf(k) >= 0);
+      return '<button type="button" role="radio" class="ob-opt" data-k="' + k + '" aria-checked="' + (obPick === k) + '" style="--tc:' + T[3] + '">' +
+        '<span class="ob-ic">' + ticon(k) + '</span><span class="ob-t"><b>' + esc(k === "all" ? "Whole course, no track" : T[0]) + "</b><small>" + esc(T[1]) + "</small></span>" +
+        '<span class="ob-n">' + ls.length.toLocaleString("en") + " lessons · " + hrs(ls.reduce((a, l) => a + l.min, 0)) + " hours</span></button>";
+    }).join("");
+    const hi = mode === "switch" ? "Switch your track" : S.name ? "Hi " + esc(S.name) + ", choose your track" : "Choose your track";
+    return '<div class="ob-card ob-s2">' + obHead(2, mode) + '<h2 id="ob-h">' + hi + "</h2>" +
+      '<p class="ob-lede">Pick the role closest to yours. Progress, hours and your next lesson follow it; every other lesson stays open. ' +
+      (mode === "switch" ? "Your finished lessons are kept when you switch." : "You can switch at any time from the “Your track” badge at the top, and your finished lessons are kept.") + "</p>" +
+      '<div class="ob-grid" role="radiogroup" aria-labelledby="ob-h">' + opts + "</div>" +
+      '<div class="ob-foot"><button type="button" class="ob-ghost" id="ob-back">' + (mode === "switch" ? "Cancel" : PV ? "← Back" : "") + "</button>" +
+      '<button type="button" class="ob-primary" id="ob-go"' + (obPick ? "" : " disabled") + ">" +
+      (mode === "switch" ? "Switch to this track" : "Show me the course") + ' <span aria-hidden="true">→</span></button></div></div>';
+  }
+  function openOb(step, mode) {
+    let el = $("ob");
+    if (!el) {
+      el = document.createElement("div"); el.id = "ob"; el.className = "ob";
+      el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "ob-h");
+      document.body.appendChild(el);
+    }
+    if (el.dataset.mode !== mode) obPick = mode === "switch" || S.ob || S.path !== "all" ? S.path : null;
+    el.dataset.mode = mode; el.dataset.step = step;
+    el.innerHTML = obHtml(step, mode);
+    document.documentElement.classList.add("ob-open");
+    el.scrollTop = 0;
+    setTimeout(() => { const f = step === 1 ? $("ob-name") : el.querySelector('.ob-opt[aria-checked="true"]') || el.querySelector(".ob-opt"); if (f) f.focus({ preventScroll: step !== 1 }); }, 40);
+  }
+  function closeOb() { const el = $("ob"); if (el) el.remove(); document.documentElement.classList.remove("ob-open"); }
+  function obName() {
+    const v = ($("ob-name").value || "").trim().slice(0, 40);
+    if (!v) { $("ob-note").textContent = "Type a name, or choose “Skip for now”."; $("ob-name").focus(); return; }
+    S.name = v; saveLocal();
+    if (TRK) openOb(2, "welcome"); else { S.ob = 1; closeOb(); touch(); }
+  }
+  function obClick(t) {
+    const el = $("ob"), mode = el.dataset.mode;
+    if (t === el) { if (mode === "switch") closeOb(); return; }
+    if (t.closest("#ob-skip")) { if (TRK) openOb(2, "welcome"); else { S.ob = 1; closeOb(); touch(); } return; }
+    if (t.closest("#ob-back")) { if (mode === "switch") closeOb(); else if (PV) openOb(1, "welcome"); return; }
+    const o = t.closest(".ob-opt");
+    if (o) {
+      obPick = o.dataset.k;
+      el.querySelectorAll(".ob-opt").forEach(b => b.setAttribute("aria-checked", String(b === o)));
+      $("ob-go").disabled = false; return;
+    }
+    if (t.closest("#ob-go") && obPick && PATHS[obPick]) {
+      const changed = S.path !== obPick;
+      S.path = obPick; S.ob = 1; closeOb(); touch();
+      if (mode === "welcome") window.scrollTo(0, 0);
+      else if (changed) { const b = $("tb-track"); if (b) { b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); } }
+    }
+  }
+  document.addEventListener("submit", e => { if (e.target && e.target.id === "ob-name-f") { e.preventDefault(); obName(); } });
+  // While the dialog is open, keys belong to it: Escape closes the switcher, Tab stays inside, arrows move between tracks.
+  window.addEventListener("keydown", e => {
+    const el = $("ob"); if (!el) return;
+    e.stopPropagation();
+    if (e.key === "Escape" && el.dataset.mode === "switch") { closeOb(); return; }
+    if (e.key === "Tab") {
+      const f = Array.from(el.querySelectorAll("button:not([disabled]), input")); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      else if (!el.contains(document.activeElement)) { e.preventDefault(); f[0].focus(); }
+    }
+    const o = e.target && e.target.closest && e.target.closest(".ob-opt");
+    if (o && /^Arrow/.test(e.key)) {
+      const all = Array.from(el.querySelectorAll(".ob-opt")), i = all.indexOf(o) + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1);
+      const n = all[(i + all.length) % all.length]; e.preventDefault(); n.focus(); n.click();
+    }
+  }, true);
+
   /* ---------- start ---------- */
   loadLocal();
   document.querySelectorAll("input.dod").forEach(cb => { cb.checked = !!S.tasks[cb.id]; });
   refresh();
   route(false);
+  if (!S.ob && (PV || TRK) && !(TRK === false && S.name)) openOb(PV && !S.name ? 1 : 2, "welcome");
   try { history.scrollRestoration = "manual"; } catch (e) {}
   window.scrollTo(0, 0);
   setTimeout(() => window.scrollTo(0, 0), 0);                 // undo the browser's jump to the #anchor
